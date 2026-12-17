@@ -188,6 +188,11 @@ def on_batch(state, batch):
     cash = state.cash
     for symbol, amount in buys:
         spend = min(amount, cash, state.weight_room(symbol))
+        # Thin pools tax size through price impact; skip a buy whose
+        # modelled impact would eat more than 1.5% before it starts.
+        impact = state.impact_bps(symbol, spend)
+        if impact is not None and impact > 150:
+            continue
         if spend >= min_notional:
             orders.append({
                 "side": "buy",
